@@ -4,7 +4,8 @@ Landing de temporada para una juguetería didáctica de barrio en el centro de N
 
 Funciona completa con **localStorage**, sin backend. Stack: **React 18 + Tailwind CSS 3 + Vite 5**, pruebas con **Vitest**.
 
-- **URL de previsualización:** _pendiente, ver [Previsualización](#previsualización)_
+- **URL de previsualización:** https://luisvigara.github.io/landing-navidad-jugueteria/ (para probar la regla de fechas: https://luisvigara.github.io/landing-navidad-jugueteria/?hoy=2026-12-28)
+- **Repositorio:** https://github.com/luisvigara/landing-navidad-jugueteria
 - Especificación de dominio: [`docs/ESPECIFICACION_DOMINIO.md`](docs/ESPECIFICACION_DOMINIO.md)
 - Resultados observados de las pruebas: [`docs/RESULTADOS_PRUEBAS.md`](docs/RESULTADOS_PRUEBAS.md)
 
@@ -197,4 +198,4 @@ Reloj fijo al 28/12/2026, datos de ejemplo recién sembrados (está automatizado
 
 ## Previsualización
 
-El repositorio incluye un workflow de GitHub Actions (`.github/workflows/pages.yml`) que corre las pruebas, compila y publica en GitHub Pages en cada push a `main`. La URL queda como `https://<usuario>.github.io/<repositorio>/`. GitHub Pages necesita que el repositorio sea público, o una cuenta paga si es privado. También se puede importar el repositorio en Vercel o Netlify (comando `npm run build`, carpeta `dist`).
+El repositorio incluye un workflow de GitHub Actions (`.github/workflows/pages.yml`) que corre las pruebas, compila y publica en GitHub Pages en cada push a `main`, en https://luisvigara.github.io/landing-navidad-jugueteria/. En un fork, activá Settings → Pages → Source: «GitHub Actions». También se puede importar el repositorio en Vercel o Netlify (comando `npm run build`, carpeta `dist`).
