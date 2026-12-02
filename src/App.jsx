@@ -91,8 +91,12 @@ export default function App() {
     if (Object.keys(errores).length) setErrores(validarDatosConsulta(datos, { hoy, config: CONFIG }).errores)
   }
 
+  const temporizador = useRef(null)
+  useEffect(() => () => clearTimeout(temporizador.current), [])
+
   const enfocar = (campo) => {
-    setTimeout(() => {
+    clearTimeout(temporizador.current)
+    temporizador.current = setTimeout(() => {
       const el = document.getElementById(`campo-${campo}`) ?? document.querySelector(`[name="${campo}"]`)
       el?.focus()
       el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
@@ -115,8 +119,25 @@ export default function App() {
     seccionRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
 
+  // Edición dentro del resumen: el borrador cambia, así que el intento de confirmación lleva un id de comando nuevo.
+  const cambiarEnRevision = (datos) => {
+    if (siguienteEtapa(etapa, 'EDITAR_EN_RESUMEN') === null) return
+    const nuevo = { ...actualizarBorrador(borrador, datos, reloj), comandoId: generarId('cmd') }
+    setBorrador(nuevo)
+    guardarBorrador(storage, claveBorrador, nuevo)
+    setErrores(validarDatosConsulta(datos, { hoy, config: CONFIG }).errores)
+    setAvisoRevision(null)
+  }
+
   const confirmar = () => {
     if (etapa !== 'revisando') return
+    // «Confirmar» valida antes de llamar al motor (que vuelve a validar por su cuenta).
+    const v = validarDatosConsulta(borrador.datos, { hoy, config: CONFIG })
+    if (!v.ok) {
+      setErrores(v.errores)
+      setAvisoRevision({ codigo: 'datos_invalidos', mensaje: 'Hay datos para revisar.', campos: v.errores })
+      return
+    }
     ir('CONFIRMAR')
     const r = servicio.ejecutar({
       tipo: 'CONFIRMAR_CONSULTA',
@@ -187,10 +208,10 @@ export default function App() {
                 aviso={avisoRevision}
                 onConfirmar={confirmar}
                 onVolver={() => ir('VOLVER')}
-                onEditar={(campo) => {
-                  ir('EDITAR_CAMPO')
-                  enfocar(campo)
-                }}
+                rango={rango}
+                hoy={hoy}
+                errores={errores}
+                onCambiar={cambiarEnRevision}
                 onActualizarCatalogo={() => {
                   const b = { ...borrador, versionCatalogo: CONFIG.versionCatalogo, comandoId: generarId('cmd'), actualizadoEn: reloj.ahora() }
                   setBorrador(b)

@@ -27,7 +27,7 @@ npm run preview    # sirve dist/ en http://localhost:4173
 
 ```
 src/
-  config/temporada.js     ← ÚNICO lugar para regalos, precios, fechas de temporada, promo y horarios
+  config/temporada.js     ← arreglo CONFIGURACION: ÚNICO lugar para regalos, precios, fechas de temporada, promo y horarios
   config/reloj.js         ← fecha de "hoy" (se puede fijar para probar)
   dominio/                ← reglas puras, sin React: fechas, validación, motor de reglas, cálculos, indicadores
   persistencia/           ← adaptador localStorage, datos sintéticos, migración v1→v2, exportar/restaurar
@@ -40,26 +40,41 @@ docs/                     ← especificación de dominio y resultados de pruebas
 
 ## Cambiar regalos, precios y fechas de la temporada
 
-Todo está en un solo objeto de configuración, `CONFIG`, en [`src/config/temporada.js`](src/config/temporada.js):
+Todo está en **un solo arreglo**, `CONFIGURACION`, en [`src/config/temporada.js`](src/config/temporada.js). Cada elemento tiene un `tipo`:
 
-| Querés cambiar | Editá |
+```js
+export const CONFIGURACION = [
+  { tipo: 'tienda', nombre: 'Juguetería El Trompo', aclaracion: 'nombre de prueba', ciudad: 'Neuquén', zonaHoraria: 'America/Argentina/Salta' },
+  { tipo: 'catalogo', version: 'catalogo-2026.1' },
+  { tipo: 'temporada', nombre: 'Navidad y Reyes', inicio: { mes: 12, dia: 1 }, fin: { mes: 1, dia: 5 } },
+  { tipo: 'promo', porcentajeEfectivo: 15, texto: '15% de descuento pagando en efectivo', aclaracion: '…' },
+  { tipo: 'franjaEdad', id: '0-2', etiqueta: '0 a 2 años' },
+  { tipo: 'presupuesto', id: 'hasta-25000', etiqueta: 'Hasta $ 25.000', desde: 0, tope: 25000 },
+  { tipo: 'interes', id: 'construir', etiqueta: 'Construir' },
+  { tipo: 'regalo', id: 'reg-01', nombre: 'Sonajero de madera con cascabel', edad: '0-2', material: 'Madera de pino sin barniz', precio: 14900, icono: '🪇' },
+  { tipo: 'horario', dias: 'Lunes a sábado', horario: '9:00 a 13:00 y 16:00 a 21:30' },
+  // …
+]
+```
+
+| Querés cambiar | Editá en `CONFIGURACION` |
 |---|---|
-| Regalos y precios | el arreglo `CONFIG.regalos` (`nombre`, `edad`, `material`, `precio` en pesos enteros, `icono`) |
-| Rango de fechas de la temporada | `CONFIG.temporada.inicio` y `CONFIG.temporada.fin` (`{ mes, dia }`). Si `fin` cae antes que `inicio` en el calendario, la temporada cruza el año automáticamente |
-| Descuento en efectivo | `CONFIG.promo.porcentajeEfectivo` y `texto` |
-| Rangos de presupuesto | `CONFIG.presupuestos` (`tope: null` = sin tope) |
-| Horarios de diciembre | `CONFIG.horariosDiciembre` |
-| Nombre de la tienda | `CONFIG.tienda.nombre` |
+| Regalos y precios | los elementos `tipo: 'regalo'` (`nombre`, `edad`, `material`, `precio` en pesos enteros, `icono`). Agregar o quitar uno es agregar o quitar un elemento |
+| Rango de fechas de la temporada | el elemento `tipo: 'temporada'`: `inicio` y `fin` como `{ mes, dia }`. Si `fin` cae antes que `inicio` en el calendario, la temporada cruza el año automáticamente |
+| Descuento en efectivo | el elemento `tipo: 'promo'` |
+| Rangos de presupuesto | los elementos `tipo: 'presupuesto'` (`tope: null` = sin tope) |
+| Horarios de diciembre | los elementos `tipo: 'horario'` |
+| Nombre de la tienda | el elemento `tipo: 'tienda'` |
 
-Cuando cambies regalos o precios, subí `CONFIG.versionCatalogo` (por ejemplo a `catalogo-2026.2`). Un borrador que alguien haya dejado a medio llenar con la versión anterior se detecta como desactualizado y se le pide revisar antes de confirmar.
+Al arrancar, `construirConfig` valida el arreglo y, si algo está mal (falta la temporada, un precio no es un entero positivo, un regalo apunta a una edad que no existe, un id repetido), la app avisa con un mensaje que dice exactamente qué corregir. El resto del código usa el objeto `CONFIG` que se arma a partir del arreglo, así que no hace falta tocar componentes.
 
-La grilla agrupa los regalos por franja de edad en el orden de `CONFIG.franjasEdad`, así que no hace falta tocar componentes.
+Cuando cambies regalos o precios, subí la `version` del elemento `tipo: 'catalogo'` (por ejemplo a `catalogo-2026.2`). Un borrador que alguien haya dejado a medio llenar con la versión anterior se detecta como desactualizado y se le pide revisar antes de confirmar.
 
 ## Datos sintéticos
 
 Al abrir la app por primera vez (cuando la clave de localStorage está vacía) se cargan:
 
-- los **seis regalos de ejemplo** del arreglo `CONFIG.regalos`;
+- los **seis regalos de ejemplo**, que son los elementos `tipo: 'regalo'` del arreglo `CONFIGURACION`;
 - **tres consultas de ejemplo**, `NAV-0001` a `NAV-0003`, definidas en [`src/persistencia/semilla.js`](src/persistencia/semilla.js) (`CONSULTAS_DE_EJEMPLO`). Por eso la primera consulta real recibe **`NAV-0004`**.
 
 Todos los nombres, emails, precios y horarios son inventados. Los emails usan el dominio `ejemplo.com`.
@@ -106,7 +121,7 @@ Volvé a dejar `FECHA_HOY_FORZADA = null` antes de publicar.
 npm test
 ```
 
-53 pruebas en 5 archivos; todas pasaron en la última ejecución registrada. La salida completa está en [`docs/RESULTADOS_PRUEBAS.md`](docs/RESULTADOS_PRUEBAS.md).
+64 pruebas en 7 archivos; todas pasaron en la última ejecución registrada, en local y en GitHub Actions (cada push corre `npm test` antes de publicar). La salida completa está en [`docs/RESULTADOS_PRUEBAS.md`](docs/RESULTADOS_PRUEBAS.md).
 
 | Archivo | Qué cubre |
 |---|---|
@@ -115,7 +130,9 @@ npm test
 | `tests/validacion.test.js` | cada campo del formulario, máximo 3 intereses, reglas de cálculo |
 | `tests/motor.test.js` | numeración NAV, comandos repetidos (idempotencia), comando reutilizado con otros datos, revisiones desactualizadas, catálogo desactualizado, requisitos inválidos, ajuste vinculado sin reescribir antecedentes |
 | `tests/persistencia.test.js` | siembra y recarga, fallo real del adaptador (`QuotaExceededError`), migración v1→v2 preservando ids, migración inválida sin parcialidad, exportar/restaurar y rechazo de restauraciones inválidas, indicadores sin datos, máquina de estados |
-| `tests/conciliacion.test.js` | el caso completo de la sección [Conciliación manual](#conciliación-manual-de-un-caso-completo) |
+| `tests/conciliacion.test.js` | el caso completo de la sección [Conciliación manual](#conciliación-manual-de-un-caso-completo) y la exportación con filtro activo |
+| `tests/configuracion.test.js` | el arreglo único de configuración: contenido, cambios de precio y fechas, mensajes ante errores |
+| `tests/interfaz.test.jsx` | criterios de aceptación sobre la app completa (React + localStorage de jsdom, `?hoy=2026-12-28`): orden de la pantalla principal, errores bajo cada campo, límite de 3 intereses, fechas, edición en el resumen, Volver, NAV-0004 con «Es para envolver», recarga, fallo de guardado y «Sin datos» en indicadores |
 
 ## Recorrido de demostración por etapas
 
@@ -125,13 +142,13 @@ Abrí la app con `?hoy=2026-12-28` para que las fechas coincidan con este recorr
 2. **Errores.** Tocá «Revisar mi consulta» con el formulario vacío: aparece un mensaje debajo de cada campo obligatorio y el foco va al primero.
 3. **Intereses.** Marcá tres intereses y tratá de marcar un cuarto: no se marca y aparece «Podés marcar hasta 3 intereses. Desmarcá uno para elegir otro.»
 4. **Fecha de retiro.** Probá 20/12/2026 (ya pasó) y 06/01/2027 (fuera de temporada). Después elegí 05/01/2027.
-5. **Revisión.** Marcá «Es para envolver» y revisá. Se ve el resumen con «Editar» por campo, la temporada, el importe de ejemplo con el descuento en efectivo y regalos sugeridos. En «Datos técnicos del borrador» están el id temporal, la versión de catálogo, la fecha de actualización y el id de comando.
+5. **Revisión.** Marcá «Es para envolver» y revisá. El resumen es editable ahí mismo: «Editar» abre el campo dentro de su fila, «Aplicar» lo valida (probá poner 20/12/2026 en el retiro: aparece el error y no se aplica) y «Es para envolver» se cambia con su casilla. También se ven la temporada, el importe de ejemplo con el descuento en efectivo y regalos sugeridos. En «Datos técnicos del borrador» están el id temporal, la versión de catálogo, la fecha de actualización y el id de comando.
 6. **Volver.** Tocá «Volver»: todo lo escrito sigue ahí. Recargá la página: el borrador se recupera.
 7. **Confirmar.** Aparece la confirmación con **NAV-0004** y «Es para envolver: Sí». Recargá: la confirmación sigue y NAV-0004 aparece en el pie.
 8. **Fallo de guardado.** «Hacer otra consulta», completá el formulario, marcá «Simular fallo de guardado» en el pie y confirmá: aviso rojo, nada se pierde. Desmarcá y confirmá otra vez: NAV-0005 (el mismo id de comando, un solo efecto).
 9. **Corrección autorizada.** En el pie, elegí NAV-0004, cambiá la fecha a 30/12/2026, completá motivo y quién autoriza. Se crea un ajuste (rev. 1→2). Tocá «Simular revisión vieja» y aplicá otra corrección: se rechaza mostrando las dos revisiones y nada cambia.
 10. **Indicadores.** Filtrá por edad. Con una franja sin consultas, los indicadores dicen «Sin datos» en vez de 0%.
-11. **Copia de seguridad.** «Exportar copia JSON» descarga el archivo. Editalo (por ejemplo, repetí un código) y usá «Restaurar desde archivo…»: se lista qué está mal y no se restaura nada. Con el archivo original, se muestra cuántas consultas trae y recién al tocar «Confirmar restauración» se reemplaza.
+11. **Copia de seguridad.** «Exportar copia JSON» descarga el archivo con todas las consultas, el resumen general y el resumen del filtro activo. Editalo (por ejemplo, repetí un código) y usá «Restaurar desde archivo…»: se lista qué está mal y no se restaura nada. Con el archivo original, se muestra cuántas consultas trae y recién al tocar «Confirmar restauración» se reemplaza.
 
 ## Conciliación manual de un caso completo
 
@@ -170,7 +187,7 @@ Reloj fijo al 28/12/2026, datos de ejemplo recién sembrados (está automatizado
 - Intereses promedio: 7 / 4 = 1,75 → **1.8**.
 - Filtro «6 a 8 años»: 1 consulta (NAV-0004), 100 % para envolver, promedio 2. La suma de los totales por franja (1 + 1 + 1 + 1) da el total general.
 
-**4. Exportación.** El JSON exportado trae `resumen.total = 4` y `resumen.codigos = [NAV-0001 … NAV-0004]`, iguales a `estado.consultas`. Al restaurar se vuelve a calcular el resumen y, si no coincide con el que trae la copia, la copia se rechaza.
+**4. Exportación.** El JSON exportado trae `resumen.total = 4` y `resumen.codigos = [NAV-0001 … NAV-0004]`, iguales a `estado.consultas`. Si se exporta con el filtro «6 a 8 años», `resumenFiltrado` trae `filtro: { edad: '6-8' }`, `total: 1`, `codigos: [NAV-0004]`, `porcentajeEnvolver: 100`. Al restaurar se vuelven a calcular los dos resúmenes (total, códigos e indicadores) y, si alguno no coincide con el que trae la copia, la copia se rechaza.
 
 ## Decisiones de diseño
 
@@ -182,6 +199,8 @@ Reloj fijo al 28/12/2026, datos de ejemplo recién sembrados (está automatizado
 - **El borrador está en otra clave.** No se mezcla con las consultas confirmadas, no consume numeración y sobrevive a un fallo de guardado o a una recarga.
 - **Id de comando por intento de confirmación.** Se genera al pasar a revisión. Doble clic o reintento después de un fallo usan el mismo id, así que nunca se duplica una consulta.
 - **Correcciones como ajustes.** Lo confirmado es un antecedente: se agrega un ajuste vinculado y un registro de historial, no se pisa.
+- **Resumen editable en su lugar.** En la revisión cada dato se corrige dentro de su fila con la misma validación que el formulario; cada cambio genera un id de comando nuevo para el siguiente intento de confirmación.
+- **Configuración en un arreglo validado.** Un error de tipeo en un precio o una fecha se detecta al arrancar, con un mensaje claro, en vez de romper la página en silencio.
 - **Herramientas de demo en el pie**, sin pantallas extra: indicadores, corrección, exportar/restaurar y fallo simulado.
 - **Mobile first.** Probado a 360 px de ancho: sin scroll horizontal, botones de al menos 44 px de alto, selector de fecha nativo con `min`/`max`.
 

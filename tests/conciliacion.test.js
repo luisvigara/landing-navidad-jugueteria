@@ -49,3 +49,27 @@ it('caso completo NAV-0004: confirmación, ajuste, resumen y exportación concil
   expect(vuelta.ok).toBe(true)
   expect(vuelta.estado).toEqual(estado)
 })
+
+it('la exportación con filtro activo concilia con sus registros y su filtro; si no, la copia se rechaza', () => {
+  const { servicio } = servicioAislado()
+  servicio.iniciar()
+  servicio.ejecutar({ tipo: 'CONFIRMAR_CONSULTA', comandoId: 'cmd-f1', borrador: borradorValido() })
+  const estado = servicio.obtenerEstado()
+
+  const copia = exportarRespaldo(estado, { ahora: INSTANTE_FIJO, config: CONFIG, filtro: { edad: '3-5' } })
+  expect(copia.resumen.total).toBe(4)
+  expect(copia.resumenFiltrado).toMatchObject({ filtro: { edad: '3-5' }, total: 1, codigos: ['NAV-0001'], porcentajeEnvolver: 100 })
+  const enFiltro = estado.consultas.filter((c) => datosVigentes(c).edad === '3-5').map((c) => c.codigo)
+  expect(copia.resumenFiltrado.codigos).toEqual(enFiltro)
+  expect(prepararRestauracion(JSON.stringify(copia), CONFIG).ok).toBe(true)
+
+  const adulterada = structuredClone(copia)
+  adulterada.resumenFiltrado.porcentajeEnvolver = 0
+  const r = prepararRestauracion(JSON.stringify(adulterada), CONFIG)
+  expect(r.ok).toBe(false)
+  expect(r.errores[0]).toMatch(/filtrado.*no concilia/)
+
+  const indicadorAdulterado = structuredClone(copia)
+  indicadorAdulterado.resumen.porcentajeEnvolver = 10
+  expect(prepararRestauracion(JSON.stringify(indicadorAdulterado), CONFIG).ok).toBe(false)
+})

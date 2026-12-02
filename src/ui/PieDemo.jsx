@@ -15,7 +15,7 @@ export function PieDemo({ config, servicio, estado, hoy, relojFijo, simularFallo
   const visibles = estado.consultas.filter((c) => resumen.codigos.includes(c.codigo))
 
   const exportar = () => {
-    const copia = exportarRespaldo(estado, { ahora: new Date().toISOString(), config })
+    const copia = exportarRespaldo(estado, { ahora: new Date().toISOString(), config, filtro: { edad: filtroEdad } })
     const blob = new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -23,7 +23,9 @@ export function PieDemo({ config, servicio, estado, hoy, relojFijo, simularFallo
     a.download = `consultas-navidad-${hoy}.json`
     a.click()
     URL.revokeObjectURL(url)
-    setMensaje({ tipo: 'ok', texto: `Copia exportada con ${copia.resumen.total} consultas (${copia.resumen.codigos.join(', ') || 'ninguna'}).` })
+    const f = copia.resumenFiltrado
+    const textoFiltro = filtroEdad === 'todas' ? '' : ` Filtro «${etiquetaDe(config.franjasEdad, filtroEdad)}»: ${f.total} (${f.codigos.join(', ') || 'ninguna'}).`
+    setMensaje({ tipo: 'ok', texto: `Copia exportada con ${copia.resumen.total} consultas (${copia.resumen.codigos.join(', ') || 'ninguna'}).${textoFiltro}` })
   }
 
   const leerArchivo = async (e) => {

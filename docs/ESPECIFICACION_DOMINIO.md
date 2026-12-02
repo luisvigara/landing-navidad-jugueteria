@@ -6,8 +6,8 @@ Landing de Navidad y Reyes con consulta de regalo. Todo el dominio vive en `src/
 
 | Entidad | Dónde vive | Campos principales |
 |---|---|---|
-| **Configuración de temporada** | `src/config/temporada.js` (`CONFIG`) | `versionCatalogo`, `temporada.inicio/fin` (mes y día), `promo`, `franjasEdad`, `presupuestos`, `intereses`, `regalos`, `horariosDiciembre` |
-| **Regalo** | `CONFIG.regalos[]` | `id`, `nombre`, `edad` (id de franja), `material`, `precio` (ARS), `icono` |
+| **Configuración de temporada** | `src/config/temporada.js`: un solo arreglo `CONFIGURACION`, validado y convertido en `CONFIG` | elementos por `tipo`: `tienda`, `catalogo` (versión), `temporada` (inicio/fin en mes y día), `promo`, `franjaEdad`, `presupuesto`, `interes`, `regalo`, `horario` |
+| **Regalo** | elementos `tipo: 'regalo'` del arreglo | `id`, `nombre`, `edad` (id de franja), `material`, `precio` (ARS), `icono` |
 | **Borrador** | localStorage `jugueteria-navidad:borrador` | `idTemporal` (`tmp-…`), `versionCatalogo`, `actualizadoEn`, `comandoId`, `datos` |
 | **Consulta** (confirmada) | localStorage `jugueteria-navidad:datos` → `consultas[]` | `id`, `codigo` (`NAV-0004`), `numero`, `estado`, `revision`, `versionCatalogo`, `borradorId`, `creadaEn`, `datos` (lo confirmado, inmutable), `importeReferencia`, `historial[]` |
 | **Registro de historial** | `consulta.historial[]` | `revision`, `tipo` (`confirmacion`, `ajuste`, `migracion-v1`), `en`, `comandoId`, `ajusteId?`, `valores` (todos los datos aplicados en esa revisión) |
@@ -31,8 +31,9 @@ Datos de la consulta: `nombre` (2 a 60 caracteres), `email`, `edad` (`0-2`, `3-5
 | Etapa | Evento | Etapa siguiente | Condición |
 |---|---|---|---|
 | `editando` | `REVISAR` | `revisando` | todos los campos válidos; se genera un `comandoId` |
-| `revisando` | `VOLVER` / `EDITAR_CAMPO` | `editando` | el borrador se conserva tal cual |
-| `revisando` | `CONFIRMAR` | `guardando` | — |
+| `revisando` | `VOLVER` | `editando` | el borrador se conserva tal cual |
+| `revisando` | `EDITAR_EN_RESUMEN` | `revisando` | un campo editado en el resumen pasó su validación; el borrador se actualiza y recibe un id de comando nuevo |
+| `revisando` | `CONFIRMAR` | `guardando` | todos los datos válidos (si no, se queda en `revisando` con los errores en cada fila) |
 | `guardando` | `EXITO` | `confirmada` | el motor aceptó **y** el adaptador guardó |
 | `guardando` | `RECHAZO` | `revisando` | el motor rechazó; se muestra la condición que falló |
 | `guardando` | `FALLO_GUARDADO` | `revisando` | localStorage falló; estado y borrador intactos |
@@ -64,6 +65,7 @@ No hay borrado ni cancelación de consultas en esta demo.
 3. **Código NAV** = `NAV-` + `secuencia + 1` con 4 dígitos. Solo una confirmación aceptada **y guardada** avanza la secuencia. Rechazos, fallos de guardado y ajustes no consumen números.
 4. **Regalos sugeridos** en la revisión: misma franja de edad y precio dentro del rango del presupuesto.
 5. **Indicadores** (pie de la demo), sobre los valores vigentes y el filtro de edad: total, % para envolver, promedio de intereses. Si no hay consultas aplicables, `null` → se muestra «Sin datos» (nunca 0% ni promedio 0).
+6. **Exportación**: trae todos los registros, `resumen` (todas las consultas) y `resumenFiltrado` (filtro activo al exportar). Ambos se recalculan al restaurar y tienen que coincidir.
 
 ## «Temporada navideña que cruza el año»
 
@@ -97,7 +99,7 @@ Mecanismos que lo sostienen:
 - **Versión de catálogo**: un borrador armado con otra versión del catálogo se rechaza (`catalogo_desactualizado`) hasta que la persona lo revise.
 - **Requisitos de una corrección**: quién autoriza, motivo, al menos un cambio real y solo campos corregibles. Si falta algo, `requisito_invalido`.
 - **Correcciones sin reescribir**: `consulta.datos` y los registros anteriores del historial no se modifican; se agrega un ajuste y un registro nuevo.
-- **Restauración validada antes de confirmar**: la copia se parsea, se migra si es v1 y se valida entera (ids y códigos únicos, número = código, secuencia ≥ máximo, datos válidos, ajustes con consulta existente, resumen que concilia). Solo después se ofrece «Confirmar restauración».
+- **Restauración validada antes de confirmar**: la copia se parsea, se migra si es v1 y se valida entera (ids y códigos únicos, número = código, secuencia ≥ máximo, datos válidos, ajustes con consulta existente, resumen general y resumen del filtro activo que concilian en total, códigos e indicadores). Solo después se ofrece «Confirmar restauración».
 
 ## Persistencia y migración
 

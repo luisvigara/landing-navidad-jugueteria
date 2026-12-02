@@ -2,13 +2,13 @@
  * Máquina de estados del formulario (pantalla principal → revisión → confirmación).
  *
  *   editando ──REVISAR (datos válidos)──▶ revisando ──CONFIRMAR──▶ guardando ──EXITO──▶ confirmada
- *      ▲                                   │   ▲                      │                    │
+ *      ▲                    EDITAR_EN_RESUMEN ⟲ │   ▲                      │                    │
  *      └────────────VOLVER─────────────────┘   └──FALLO_GUARDADO / RECHAZO─┘               │
  *      └──────────────────────────────────────NUEVA─────────────────────────────────────────┘
  */
 export const TRANSICIONES = {
   editando: { REVISAR: 'revisando' },
-  revisando: { VOLVER: 'editando', EDITAR_CAMPO: 'editando', CONFIRMAR: 'guardando' },
+  revisando: { VOLVER: 'editando', EDITAR_EN_RESUMEN: 'revisando', CONFIRMAR: 'guardando' },
   guardando: { EXITO: 'confirmada', FALLO_GUARDADO: 'revisando', RECHAZO: 'revisando' },
   confirmada: { NUEVA: 'editando' },
 }

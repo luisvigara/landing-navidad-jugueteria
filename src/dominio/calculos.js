@@ -27,8 +27,7 @@ export function importeDeReferencia(presupuestoId, config) {
 /** Regalos del catálogo que entran en la franja de edad y el presupuesto elegidos. */
 export function regalosSugeridos(datos, config) {
   const p = config.presupuestos.find((x) => x.id === datos.presupuesto)
-  const minimo = p?.id === 'mas-50000' ? 50000 : p?.id === '25000-50000' ? 25000 : 0
   return config.regalos.filter(
-    (r) => r.edad === datos.edad && (!p || (r.precio >= minimo && (p.tope === null || r.precio <= p.tope))),
+    (r) => r.edad === datos.edad && (!p || (r.precio >= p.desde && (p.tope === null || r.precio <= p.tope))),
   )
 }
